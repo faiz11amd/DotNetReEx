@@ -1,0 +1,56 @@
+[
+  {
+    "BikeId": 1,
+    "BikeName": "Sunset Drifter",
+    "Color": "Coral",
+    "FrameSize": "Medium",
+    "PricePerDay": 14.99,
+    "Available": false,
+    "Description": "Smooth and laid-back, perfect for cruising the boardwalk at golden hour."
+  },
+  {
+    "BikeId": 2,
+    "BikeName": "Ocean Breeze",
+    "Color": "Teal",
+    "FrameSize": "Large",
+    "PricePerDay": 16.99,
+    "Available": true,
+    "Description": "Wide handlebars and a cushy seat for the most relaxed ride on the coast."
+  },
+  {
+    "BikeId": 3,
+    "BikeName": "Sandy Shores",
+    "Color": "Cream",
+    "FrameSize": "Small",
+    "PricePerDay": 12.99,
+    "Available": false,
+    "Description": "Compact and lightweight \u2014 ideal for shorter riders exploring beach paths."
+  },
+  {
+    "BikeId": 4,
+    "BikeName": "Tropical Wave",
+    "Color": "Lime Green",
+    "FrameSize": "Medium",
+    "PricePerDay": 15.99,
+    "Available": true,
+    "Description": "Bright and cheerful with a vintage fender and wicker basket included."
+  },
+  {
+    "BikeId": 5,
+    "BikeName": "Breezy Blue",
+    "Color": "Sky Blue",
+    "FrameSize": "Large",
+    "PricePerDay": 17.99,
+    "Available": true,
+    "Description": "A classic step-through frame with seven speeds for those longer coastal rides."
+  },
+  {
+    "BikeId": 6,
+    "BikeName": "Flamingo Glide",
+    "Color": "Hot Pink",
+    "FrameSize": "Small",
+    "PricePerDay": 13.99,
+    "Available": false,
+    "Description": "Turn heads on the promenade with this bold, eye-catching cruiser."
+  }
+]
