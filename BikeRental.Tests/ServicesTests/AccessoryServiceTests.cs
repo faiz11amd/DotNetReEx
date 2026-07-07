@@ -1,9 +1,3 @@
-using BikeRental.Data;
-using BikeRental.Data.Models;
-using BikeRental.Services;
-using Moq;
-using Xunit;
-
 namespace BikeRental.Tests;
 
 public class AccessoryServiceTests
@@ -27,8 +21,11 @@ public class AccessoryServiceTests
             CompatibleWith = compatible ?? []
         };
 
+    private static AccessoryService CreateService(IAccessoryRepository repo) =>
+        new(repo, NullLogger<AccessoryService>.Instance);
+
     [Fact]
-    public void GetAll_ShouldReturnAllAccessories()
+    public async Task GetAll_ShouldReturnAllAccessories()
     {
         // Arrange
         List<Accessory> accessories =
@@ -40,20 +37,20 @@ public class AccessoryServiceTests
         Mock<IAccessoryRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(accessories);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accessories);
 
-        AccessoryService service = new(repoMock.Object);
+        var service = CreateService(repoMock.Object);
 
         // Act
-        var result = service.GetAll();
+        var result = await service.GetAllAsync();
 
         // Assert
         Assert.Equal(2, result.Count);
     }
 
     [Fact]
-    public void ResetToDefaults_ShouldRestoreDefaultStock()
+    public async Task ResetToDefaults_ShouldRestoreDefaultStock()
     {
         // Arrange
         List<Accessory> accessories =
@@ -65,29 +62,29 @@ public class AccessoryServiceTests
         Mock<IAccessoryRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(accessories);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accessories);
 
         repoMock
-            .Setup(r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>()))
+            .Setup(r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        AccessoryService service = new(repoMock.Object);
+        var service = CreateService(repoMock.Object);
 
         // Act
-        service.ResetToDefaults();
+        await service.ResetToDefaultsAsync();
 
         // Assert
         Assert.Equal(15, accessories[0].StockCount);
         Assert.Equal(8, accessories[1].StockCount);
 
         repoMock.Verify(
-            r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public void GetCompatibleWith_ShouldReturnMatchingAccessories()
+    public async Task GetCompatibleWith_ShouldReturnMatchingAccessories()
     {
         // Arrange
         List<Accessory> accessories =
@@ -99,28 +96,28 @@ public class AccessoryServiceTests
         Mock<IAccessoryRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(accessories);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accessories);
 
-        AccessoryService service = new(repoMock.Object);
+        var service = CreateService(repoMock.Object);
 
         // Act
-        var result = service.GetCompatibleWith("mountain");
+        var result = await service.GetCompatibleWithAsync("mountain");
 
         // Assert
         Assert.Equal(2, result.Count);
     }
 
     [Fact]
-    public void ProcessOrder_ShouldFail_WhenNoItemsSelected()
+    public async Task ProcessOrder_ShouldFail_WhenNoItemsSelected()
     {
         // Arrange
         Mock<IAccessoryRepository> repoMock = new();
 
-        AccessoryService service = new(repoMock.Object);
+        var service = CreateService(repoMock.Object);
 
         // Act
-        var result = service.ProcessOrder(new Dictionary<int, int>());
+        var result = await service.ProcessOrderAsync(new Dictionary<int, int>());
 
         // Assert
         Assert.False(result.Success);
@@ -128,7 +125,7 @@ public class AccessoryServiceTests
     }
 
     [Fact]
-    public void ProcessOrder_ShouldFail_WhenAccessoryDoesNotExist()
+    public async Task ProcessOrder_ShouldFail_WhenAccessoryDoesNotExist()
     {
         // Arrange
         List<Accessory> accessories = [];
@@ -136,10 +133,10 @@ public class AccessoryServiceTests
         Mock<IAccessoryRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(accessories);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accessories);
 
-        AccessoryService service = new(repoMock.Object);
+        var service = CreateService(repoMock.Object);
 
         Dictionary<int, int> quantities =
             new()
@@ -148,7 +145,7 @@ public class AccessoryServiceTests
             };
 
         // Act
-        var result = service.ProcessOrder(quantities);
+        var result = await service.ProcessOrderAsync(quantities);
 
         // Assert
         Assert.False(result.Success);
@@ -156,7 +153,7 @@ public class AccessoryServiceTests
     }
 
     [Fact]
-    public void ProcessOrder_ShouldApplyBundleDiscount()
+    public async Task ProcessOrder_ShouldApplyBundleDiscount()
     {
         // Arrange
         List<Accessory> accessories =
@@ -168,14 +165,14 @@ public class AccessoryServiceTests
         Mock<IAccessoryRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(accessories);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accessories);
 
         repoMock
-            .Setup(r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>()))
+            .Setup(r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        AccessoryService service = new(repoMock.Object);
+        var service = CreateService(repoMock.Object);
 
         Dictionary<int, int> quantities =
             new()
@@ -185,7 +182,7 @@ public class AccessoryServiceTests
             };
 
         // Act
-        var result = service.ProcessOrder(quantities);
+        var result = await service.ProcessOrderAsync(quantities);
 
         // Assert
         Assert.True(result.Success);
@@ -194,12 +191,12 @@ public class AccessoryServiceTests
         Assert.Equal(270, result.TotalPrice);
 
         repoMock.Verify(
-            r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public void ProcessOrder_ShouldReduceStock_WhenOrderSuccessful()
+    public async Task ProcessOrder_ShouldReduceStock_WhenOrderSuccessful()
     {
         // Arrange
         List<Accessory> accessories =
@@ -210,14 +207,14 @@ public class AccessoryServiceTests
         Mock<IAccessoryRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(accessories);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accessories);
 
         repoMock
-            .Setup(r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>()))
+            .Setup(r => r.SaveAsync(It.IsAny<IEnumerable<Accessory>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        AccessoryService service = new(repoMock.Object);
+        var service = CreateService(repoMock.Object);
 
         Dictionary<int, int> quantities =
             new()
@@ -226,7 +223,7 @@ public class AccessoryServiceTests
             };
 
         // Act
-        var result = service.ProcessOrder(quantities);
+        var result = await service.ProcessOrderAsync(quantities);
 
         // Assert
         Assert.True(result.Success);

@@ -1,6 +1,5 @@
 namespace BikeRental.Data.Models;
 
-// Modern .NET 8 style model
 public sealed class Accessory
 {
     public int AccessoryId { get; set; }

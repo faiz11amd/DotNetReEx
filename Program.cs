@@ -1,9 +1,6 @@
-using BikeRental;
-using BikeRental.Data.Models;
-using BikeRental.Data;
-using BikeRental.Services;
 using Microsoft.AspNetCore.Http.Json;
-using Microsoft.Extensions.FileProviders;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,26 +10,33 @@ builder.Services.Configure<JsonOptions>(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = null;
 });
+builder.Services.AddProblemDetails();
 
-// Major DI change:
-// Register repositories/services by interface to remove concrete coupling from API handlers.
+builder.Services
+    .AddOptions<DataFileOptions>()
+    .Bind(builder.Configuration.GetSection(DataFileOptions.SectionName))
+    .ValidateOnStart();
+
 builder.Services.AddScoped<IBeachCruiserRepository>(sp =>
 {
     var env = sp.GetRequiredService<IWebHostEnvironment>();
-    var path = Path.Combine(env.ContentRootPath, "SampleData", "beach_cruisers.xml");
-    return new BeachCruiserRepository(path);
+    var dataFiles = sp.GetRequiredService<IOptions<DataFileOptions>>().Value;
+    var path = Path.Combine(env.ContentRootPath, dataFiles.BeachCruisers);
+    return new BeachCruiserRepository(path, sp.GetRequiredService<ILogger<BeachCruiserRepository>>());
 });
 builder.Services.AddScoped<IMountainBikeRepository>(sp =>
 {
     var env = sp.GetRequiredService<IWebHostEnvironment>();
-    var path = Path.Combine(env.ContentRootPath, "SampleData", "mountain_bikes.json");
-    return new MountainBikeRepository(path);
+    var dataFiles = sp.GetRequiredService<IOptions<DataFileOptions>>().Value;
+    var path = Path.Combine(env.ContentRootPath, dataFiles.MountainBikes);
+    return new MountainBikeRepository(path, sp.GetRequiredService<ILogger<MountainBikeRepository>>());
 });
 builder.Services.AddScoped<IAccessoryRepository>(sp =>
 {
     var env = sp.GetRequiredService<IWebHostEnvironment>();
-    var path = Path.Combine(env.ContentRootPath, "SampleData", "accessories.json");
-    return new AccessoryRepository(path);
+    var dataFiles = sp.GetRequiredService<IOptions<DataFileOptions>>().Value;
+    var path = Path.Combine(env.ContentRootPath, dataFiles.Accessories);
+    return new AccessoryRepository(path, sp.GetRequiredService<ILogger<AccessoryRepository>>());
 });
 
 builder.Services.AddScoped<IBeachCruiserService, BeachCruiserService>();
@@ -40,6 +44,8 @@ builder.Services.AddScoped<IMountainBikeService, MountainBikeService>();
 builder.Services.AddScoped<IAccessoryService, AccessoryService>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
@@ -49,57 +55,24 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
-app.UseStaticFiles();
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(app.Environment.ContentRootPath)
-});
 
-app.MapGet("/api/beach-bikes", (IBeachCruiserRepository beachRepo) =>
-    Results.Ok(beachRepo.GetAll()));
+// Disable static-file caching in Development so edits to wwwroot/*.html are visible on the next
+// request instead of being masked by the browser's cache of a stale ETag/Last-Modified response.
+app.UseStaticFiles(app.Environment.IsDevelopment()
+    ? new StaticFileOptions
+    {
+        OnPrepareResponse = context =>
+        {
+            context.Context.Response.Headers.CacheControl = "no-cache, no-store";
+            context.Context.Response.Headers.Pragma = "no-cache";
+            context.Context.Response.Headers.Expires = "-1";
+        }
+    }
+    : new StaticFileOptions());
 
-app.MapGet("/api/mountain-bikes", (IMountainBikeRepository mountainRepo) =>
-    Results.Ok(mountainRepo.GetAll()));
-
-app.MapGet("/api/accessories", (IAccessoryService accessoryService) =>
-    Results.Ok(accessoryService.GetAll()));
-
-app.MapGet("/api/accessories/compatible/{bikeType}", (string bikeType, IAccessoryService accessoryService) =>
-    Results.Ok(accessoryService.GetCompatibleWith(bikeType)));
-
-app.MapPost("/api/beach-bikes/{bikeId:int}/rent", (int bikeId, IBeachCruiserService beachService) =>
-{
-    var success = beachService.RentBike(bikeId);
-    return success
-        ? Results.Ok(new { Success = true })
-        : Results.BadRequest(new { Success = false, Message = "Bike is unavailable or does not exist." });
-});
-
-app.MapPost("/api/mountain-bikes/{bikeId:int}/rent", (int bikeId, IMountainBikeService mountainService) =>
-{
-    var success = mountainService.RentBike(bikeId);
-    return success
-        ? Results.Ok(new { Success = true })
-        : Results.BadRequest(new { Success = false, Message = "Bike is unavailable or does not exist." });
-});
-
-app.MapPost("/api/accessories/order", (Dictionary<int, int> quantities, IAccessoryService accessoryService) =>
-{
-    AccessoryRequestResult result = accessoryService.ProcessOrder(quantities);
-    return result.Success ? Results.Ok(result) : Results.BadRequest(result);
-});
-
-app.MapPost("/api/reset", (
-    IBeachCruiserService beachService,
-    IMountainBikeService mountainService,
-    IAccessoryService accessoryService) =>
-{
-    beachService.ResetToDefaults();
-    mountainService.ResetToDefaults();
-    accessoryService.ResetToDefaults();
-    return Results.Ok(new { Success = true });
-});
-
-app.MapLegacyAshxCompatibility();
+app.MapBeachBikeEndpoints();
+app.MapMountainBikeEndpoints();
+app.MapAccessoryEndpoints();
+app.MapResetEndpoint();
 
 app.Run();

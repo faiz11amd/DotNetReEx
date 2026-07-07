@@ -1,6 +1,43 @@
 @BikeRentalNet8_HostAddress = http://localhost:5089
 
-GET {{BikeRentalNet8_HostAddress}}/weatherforecast/
+GET {{BikeRentalNet8_HostAddress}}/api/beach-bikes
 Accept: application/json
+
+###
+
+GET {{BikeRentalNet8_HostAddress}}/api/mountain-bikes
+Accept: application/json
+
+###
+
+GET {{BikeRentalNet8_HostAddress}}/api/accessories
+Accept: application/json
+
+###
+
+GET {{BikeRentalNet8_HostAddress}}/api/accessories/compatible/mountain
+Accept: application/json
+
+###
+
+POST {{BikeRentalNet8_HostAddress}}/api/beach-bikes/1/rent
+
+###
+
+POST {{BikeRentalNet8_HostAddress}}/api/mountain-bikes/101/rent
+
+###
+
+POST {{BikeRentalNet8_HostAddress}}/api/accessories/order
+Content-Type: application/json
+
+{
+  "1": 1,
+  "3": 1
+}
+
+###
+
+POST {{BikeRentalNet8_HostAddress}}/api/reset
 
 ###

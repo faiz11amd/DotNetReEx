@@ -1,6 +1,5 @@
 namespace BikeRental.Data.Models;
 
-// Modern .NET 8 model class
 public class BeachCruiser
 {
     public int BikeId { get; set; }

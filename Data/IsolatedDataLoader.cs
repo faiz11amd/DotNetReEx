@@ -1,12 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
-using BikeRental.Data.Models;
 
 namespace BikeRental.Data;
 
 /// <summary>
-/// Loads sample data files in-process for .NET 8.
+/// Loads sample data files in-process for .NET 10.
 /// </summary>
 internal static class IsolatedDataLoader
 {
@@ -16,12 +15,17 @@ internal static class IsolatedDataLoader
         WriteIndented = true
     };
 
-    public static List<BeachCruiser> LoadBeachCruisers(string filePath)
+    public static async Task<List<BeachCruiser>> LoadBeachCruisersAsync(
+        string filePath,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        var root = XDocument.Load(filePath).Root
-                   ?? throw new InvalidDataException("Missing root element.");
+        await using var stream = File.OpenRead(filePath);
+
+        var document = await XDocument.LoadAsync(stream, LoadOptions.None, cancellationToken).ConfigureAwait(false);
+
+        var root = document.Root ?? throw new InvalidDataException("Missing root element.");
 
         return
         [
@@ -38,22 +42,30 @@ internal static class IsolatedDataLoader
         ];
     }
 
-    public static List<MountainBike> LoadMountainBikes(string filePath)
+    public static async Task<List<MountainBike>> LoadMountainBikesAsync(
+        string filePath,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        var json = File.ReadAllText(filePath);
+        await using var stream = File.OpenRead(filePath);
 
-        return JsonSerializer.Deserialize<List<MountainBike>>(json, JsonOptions) ?? [];
+        return await JsonSerializer.DeserializeAsync<List<MountainBike>>(stream, JsonOptions, cancellationToken)
+                   .ConfigureAwait(false)
+               ?? [];
     }
 
-    public static List<Accessory> LoadAccessories(string filePath)
+    public static async Task<List<Accessory>> LoadAccessoriesAsync(
+        string filePath,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        var json = File.ReadAllText(filePath);
+        await using var stream = File.OpenRead(filePath);
 
-        return JsonSerializer.Deserialize<List<Accessory>>(json, JsonOptions) ?? [];
+        return await JsonSerializer.DeserializeAsync<List<Accessory>>(stream, JsonOptions, cancellationToken)
+                   .ConfigureAwait(false)
+               ?? [];
     }
 
     private static string GetRequiredValue(XElement parent, string elementName) =>

@@ -1,50 +1,29 @@
-using System.Text;
 using System.Text.Json;
-using BikeRental.Data.Models;
 
 namespace BikeRental.Data;
 
-// Full modern .NET 8 style
-public sealed class MountainBikeRepository(string filePath) : IMountainBikeRepository
+public sealed class MountainBikeRepository(string filePath, ILogger<MountainBikeRepository> logger)
+    : IMountainBikeRepository
 {
-    private readonly string _filePath = filePath;
-
-    // Reusable serializer options
-    private static readonly JsonSerializerOptions _jsonOptions = new()
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true
     };
 
-    // Load all mountain bikes
-    public IReadOnlyList<MountainBike> GetAll()
-    {
-        var cachePath = $"{_filePath}.bin";
+    public Task<IReadOnlyList<MountainBike>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        CachedFileRepository.GetAllAsync(filePath, IsolatedDataLoader.LoadMountainBikesAsync, logger, cancellationToken);
 
-        if (JsonSidecarCache.IsFresh(cachePath, _filePath))
-        {
-            return JsonSidecarCache.Read<List<MountainBike>>(cachePath)
-                   ?? [];
-        }
-
-        var bikes = IsolatedDataLoader.LoadMountainBikes(_filePath);
-
-        JsonSidecarCache.Write(cachePath, bikes);
-
-        return bikes;
-    }
-
-    // Save mountain bikes
-    public void Save(IEnumerable<MountainBike> bikes)
+    public Task SaveAsync(IEnumerable<MountainBike> bikes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(bikes);
 
-        var list = bikes is List<MountainBike> typed ? typed : bikes.ToList();
+        return CachedFileRepository.SaveAsync(filePath, bikes, WriteAsync, cancellationToken);
+    }
 
-        var json = JsonSerializer.Serialize(list, _jsonOptions);
+    private static async Task WriteAsync(string path, List<MountainBike> bikes, CancellationToken cancellationToken)
+    {
+        await using var stream = File.Create(path);
 
-        File.WriteAllText(_filePath, json, Encoding.UTF8);
-
-        // Refresh cache
-        JsonSidecarCache.Write($"{_filePath}.bin", list);
+        await JsonSerializer.SerializeAsync(stream, bikes, JsonOptions, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,10 +1,11 @@
-using BikeRental.Data.Models;
-
 namespace BikeRental.Data;
 
+/// <summary>Read/write access to the mountain bike fleet, backed by a JSON flat file.</summary>
 public interface IMountainBikeRepository
 {
-    IReadOnlyList<MountainBike> GetAll();
+    /// <summary>Returns every mountain bike in the fleet.</summary>
+    Task<IReadOnlyList<MountainBike>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    void Save(IEnumerable<MountainBike> bikes);
+    /// <summary>Overwrites the fleet with the given bikes and refreshes the read cache.</summary>
+    Task SaveAsync(IEnumerable<MountainBike> bikes, CancellationToken cancellationToken = default);
 }

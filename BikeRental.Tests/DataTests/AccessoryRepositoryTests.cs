@@ -1,6 +1,4 @@
 using System.Text.Json;
-using BikeRental.Data;
-using BikeRental.Data.Models;
 
 namespace BikeRental.Tests;
 
@@ -27,7 +25,7 @@ public sealed class AccessoryRepositoryTests
                 }
             ];
 
-            var repository = new AccessoryRepository(tempFile);
+            var repository = new AccessoryRepository(tempFile, NullLogger<AccessoryRepository>.Instance);
 
             // Act
             await repository.SaveAsync(accessories);
@@ -35,7 +33,7 @@ public sealed class AccessoryRepositoryTests
             // Assert
             Assert.True(File.Exists(tempFile));
 
-            var json = File.ReadAllText(tempFile);
+            var json = await File.ReadAllTextAsync(tempFile);
 
             Assert.Contains("Bottle", json);
             Assert.Contains("StockCount", json);
@@ -47,7 +45,7 @@ public sealed class AccessoryRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ShouldReturnAccessories_FromJsonFile()
+    public async Task GetAll_ShouldReturnAccessories_FromJsonFile()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -69,12 +67,12 @@ public sealed class AccessoryRepositoryTests
 
             var json = JsonSerializer.Serialize(accessories);
 
-            File.WriteAllText(tempFile, json);
+            await File.WriteAllTextAsync(tempFile, json);
 
-            var repository = new AccessoryRepository(tempFile);
+            var repository = new AccessoryRepository(tempFile, NullLogger<AccessoryRepository>.Instance);
 
             // Act
-            var result = repository.GetAll();
+            var result = await repository.GetAllAsync();
 
             // Assert
             var accessory = Assert.Single(result);
@@ -109,7 +107,7 @@ public sealed class AccessoryRepositoryTests
                 }
             ];
 
-            var repository = new AccessoryRepository(tempFile);
+            var repository = new AccessoryRepository(tempFile, NullLogger<AccessoryRepository>.Instance);
 
             // Act
             await repository.SaveAsync(accessories);
@@ -144,12 +142,12 @@ public sealed class AccessoryRepositoryTests
                 }
             ];
 
-            var repository = new AccessoryRepository(tempFile);
+            var repository = new AccessoryRepository(tempFile, NullLogger<AccessoryRepository>.Instance);
 
             await repository.SaveAsync(accessories);
 
             // Act
-            var result = repository.GetAll();
+            var result = await repository.GetAllAsync();
 
             // Assert
             var accessory = Assert.Single(result);

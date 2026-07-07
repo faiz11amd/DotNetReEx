@@ -1,11 +1,11 @@
-using BikeRental.Data.Models;
-
 namespace BikeRental.Data;
 
-// Modern .NET 8 interface
+/// <summary>Read/write access to the beach cruiser fleet, backed by an XML flat file.</summary>
 public interface IBeachCruiserRepository
 {
-    IReadOnlyList<BeachCruiser> GetAll();
+    /// <summary>Returns every beach cruiser in the fleet.</summary>
+    Task<IReadOnlyList<BeachCruiser>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    void Save(IEnumerable<BeachCruiser> bikes);
+    /// <summary>Overwrites the fleet with the given bikes and refreshes the read cache.</summary>
+    Task SaveAsync(IEnumerable<BeachCruiser> bikes, CancellationToken cancellationToken = default);
 }

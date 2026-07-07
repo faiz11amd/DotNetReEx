@@ -1,6 +1,5 @@
 namespace BikeRental.Data.Models;
 
-// Modern .NET 8 style DTO/Response model
 public sealed record class AccessoryRequestResult
 {
     public required bool Success { get; init; }

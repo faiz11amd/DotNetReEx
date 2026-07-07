@@ -1,4 +1,3 @@
-using System.IO;
 using System.Text.Json;
 
 namespace BikeRental.Data;
@@ -10,8 +9,7 @@ namespace BikeRental.Data;
 /// </summary>
 internal static class JsonSidecarCache
 {
-    // Centralized serializer configuration for .NET 8
-    private static readonly JsonSerializerOptions _jsonOptions = new()
+    private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
         PropertyNameCaseInsensitive = true
@@ -22,19 +20,18 @@ internal static class JsonSidecarCache
         File.GetLastWriteTimeUtc(cachePath) >=
         File.GetLastWriteTimeUtc(sourcePath);
 
-    public static T Read<T>(string cachePath)
+    public static async Task<T> ReadAsync<T>(string cachePath, CancellationToken cancellationToken = default)
     {
-        var json = File.ReadAllText(cachePath);
+        await using var stream = File.OpenRead(cachePath);
 
-        return JsonSerializer.Deserialize<T>(json, _jsonOptions)
-               ?? throw new InvalidOperationException(
-                   $"Failed to deserialize cache file: {cachePath}");
+        return await JsonSerializer.DeserializeAsync<T>(stream, Options, cancellationToken).ConfigureAwait(false)
+               ?? throw new InvalidOperationException($"Failed to deserialize cache file: {cachePath}");
     }
 
-    public static void Write<T>(string cachePath, T data)
+    public static async Task WriteAsync<T>(string cachePath, T data, CancellationToken cancellationToken = default)
     {
-        var json = JsonSerializer.Serialize(data, _jsonOptions);
+        await using var stream = File.Create(cachePath);
 
-        File.WriteAllText(cachePath, json);
+        await JsonSerializer.SerializeAsync(stream, data, Options, cancellationToken).ConfigureAwait(false);
     }
 }

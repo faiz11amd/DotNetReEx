@@ -1,6 +1,5 @@
 namespace BikeRental.Data.Models;
 
-// Full modern .NET 8 style model
 public sealed class MountainBike
 {
     public required int BikeID { get; init; }

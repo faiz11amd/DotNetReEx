@@ -4,9 +4,68 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BikeRental</title>
+  <style>
+    :root { color-scheme: light dark; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      max-width: 640px;
+      margin: 4rem auto;
+      padding: 0 1.5rem;
+      line-height: 1.5;
+    }
+
+    h1 { margin-bottom: 0.25rem; }
+
+    p.subtitle { color: #6b6b6b; margin-top: 0; }
+
+    .links {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 2rem;
+    }
+
+    .links a {
+      display: block;
+      padding: 1rem 1.25rem;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      text-decoration: none;
+      color: inherit;
+      font-weight: 600;
+    }
+
+    .links a:hover {
+      border-color: #888;
+      background: rgba(128, 128, 128, 0.08);
+    }
+
+    .links a span {
+      display: block;
+      font-weight: 400;
+      font-size: 0.875rem;
+      color: #6b6b6b;
+      margin-top: 0.25rem;
+    }
+  </style>
 </head>
 <body>
-  <h1>BikeRental API</h1>
-  <p>Static file hosting is enabled. Use the <code>/api/*</code> endpoints for operations.</p>
+  <h1>BikeRental</h1>
+  <p class="subtitle">Browse and rent bikes and accessories.</p>
+
+  <div class="links">
+    <a href="mountain-bikes.html">
+      Mountain Bikes
+      <span>Browse the mountain bike fleet</span>
+    </a>
+    <a href="beach-cruisers.html">
+      Beach Cruisers
+      <span>Browse the beach cruiser fleet</span>
+    </a>
+    <a href="swagger">
+      API Docs (Swagger)
+      <span>Explore and test the /api/* endpoints</span>
+    </a>
+  </div>
 </body>
 </html>

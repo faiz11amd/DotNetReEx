@@ -1,14 +1,7 @@
-using System.Collections.Generic;
-using BikeRental.Data;
-using BikeRental.Data.Models;
-
 namespace BikeRental.Services;
 
-// Modern .NET 8 version
-public class AccessoryService(IAccessoryRepository repo) : IAccessoryService
+public sealed class AccessoryService(IAccessoryRepository repo, ILogger<AccessoryService> logger) : IAccessoryService
 {
-    private readonly IAccessoryRepository _repo = repo;
-
     // Bundle discount accessory IDs
     private static readonly HashSet<int> BundleIds = [1, 3];
 
@@ -24,9 +17,9 @@ public class AccessoryService(IAccessoryRepository repo) : IAccessoryService
     };
 
     // Reset stock counts
-    public void ResetToDefaults()
+    public async Task ResetToDefaultsAsync(CancellationToken cancellationToken = default)
     {
-        var accessories = _repo.GetAll();
+        var accessories = await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
 
         foreach (var accessory in accessories)
         {
@@ -36,35 +29,44 @@ public class AccessoryService(IAccessoryRepository repo) : IAccessoryService
             }
         }
 
-        _repo.SaveAsync(accessories).GetAwaiter().GetResult();
+        await repo.SaveAsync(accessories, cancellationToken).ConfigureAwait(false);
     }
 
     // Get all accessories
-    public IReadOnlyList<Accessory> GetAll() => _repo.GetAll();
+    public async Task<IReadOnlyList<Accessory>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
 
     // Get accessories compatible with a bike type
-    public IReadOnlyList<Accessory> GetCompatibleWith(string bikeType)
+    public async Task<IReadOnlyList<Accessory>> GetCompatibleWithAsync(
+        string bikeType,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bikeType);
 
         var normalizedType = bikeType.ToLowerInvariant();
 
-        return _repo.GetAll()
-            .Where(accessory =>
+        var accessories = await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
+
+        return
+        [
+            .. accessories.Where(accessory =>
                 accessory.CompatibleWith.Contains(normalizedType)
                 || accessory.CompatibleWith.Contains("all"))
-            .ToList();
+        ];
     }
 
     // Process accessory order
-    public AccessoryRequestResult ProcessOrder(IReadOnlyDictionary<int, int> quantities)
+    public async Task<AccessoryRequestResult> ProcessOrderAsync(
+        IReadOnlyDictionary<int, int> quantities,
+        CancellationToken cancellationToken = default)
     {
         if (quantities is null || !quantities.Any(q => q.Value > 0))
         {
             return Fail("No items selected.");
         }
 
-        var inventory = _repo.GetAll();
+        var inventory = await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var inventoryById = inventory.ToDictionary(a => a.AccessoryId);
 
         var requestedItems = quantities
             .Where(q => q.Value > 0)
@@ -73,9 +75,7 @@ public class AccessoryService(IAccessoryRepository repo) : IAccessoryService
         // Validate inventory
         foreach (var (accessoryId, quantity) in requestedItems)
         {
-            var accessory = inventory.FirstOrDefault(a => a.AccessoryId == accessoryId);
-
-            if (accessory is null)
+            if (!inventoryById.TryGetValue(accessoryId, out var accessory))
             {
                 return Fail($"Accessory #{accessoryId} does not exist.");
             }
@@ -88,12 +88,7 @@ public class AccessoryService(IAccessoryRepository repo) : IAccessoryService
         }
 
         // Calculate subtotal
-        var subtotal = requestedItems.Sum(item =>
-        {
-            var accessory = inventory.First(a => a.AccessoryId == item.Key);
-
-            return accessory.UnitPrice * item.Value;
-        });
+        var subtotal = requestedItems.Sum(item => inventoryById[item.Key].UnitPrice * item.Value);
 
         // Apply bundle discount
         var requestedIds = requestedItems
@@ -109,12 +104,15 @@ public class AccessoryService(IAccessoryRepository repo) : IAccessoryService
         // Update inventory
         foreach (var (accessoryId, quantity) in requestedItems)
         {
-            var accessory = inventory.First(a => a.AccessoryId == accessoryId);
-
-            accessory.StockCount -= quantity;
+            inventoryById[accessoryId].StockCount -= quantity;
         }
 
-        _repo.SaveAsync(inventory).GetAwaiter().GetResult();
+        await repo.SaveAsync(inventory, cancellationToken).ConfigureAwait(false);
+
+        logger.LogInformation(
+            "Processed accessory order for {ItemCount} item(s); bundle discount applied: {BundleApplied}.",
+            requestedItems.Count,
+            bundleApplied);
 
         return new AccessoryRequestResult
         {

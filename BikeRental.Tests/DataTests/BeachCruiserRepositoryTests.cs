@@ -1,13 +1,11 @@
 using System.Xml.Linq;
-using BikeRental.Data;
-using BikeRental.Data.Models;
 
 namespace BikeRental.Tests;
 
 public class BeachCruiserRepositoryTests
 {
     [Fact]
-    public void Save_ShouldCreateXmlFile()
+    public async Task Save_ShouldCreateXmlFile()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -28,15 +26,15 @@ public class BeachCruiserRepositoryTests
                 }
             };
 
-            var repository = new BeachCruiserRepository(tempFile);
+            var repository = new BeachCruiserRepository(tempFile, NullLogger<BeachCruiserRepository>.Instance);
 
             // Act
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
             // Assert
             Assert.True(File.Exists(tempFile));
 
-            var xml = File.ReadAllText(tempFile);
+            var xml = await File.ReadAllTextAsync(tempFile);
 
             Assert.Contains("Cruiser X", xml);
             Assert.Contains("Blue", xml);
@@ -49,7 +47,7 @@ public class BeachCruiserRepositoryTests
     }
 
     [Fact]
-    public void Save_ShouldWriteCorrectXmlStructure()
+    public async Task Save_ShouldWriteCorrectXmlStructure()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -70,10 +68,10 @@ public class BeachCruiserRepositoryTests
                 }
             };
 
-            var repository = new BeachCruiserRepository(tempFile);
+            var repository = new BeachCruiserRepository(tempFile, NullLogger<BeachCruiserRepository>.Instance);
 
             // Act
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
             // Assert
             var doc = XDocument.Load(tempFile);
@@ -94,7 +92,7 @@ public class BeachCruiserRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ShouldReturnBeachCruisers_FromXmlFile()
+    public async Task GetAll_ShouldReturnBeachCruisers_FromXmlFile()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -117,12 +115,12 @@ public class BeachCruiserRepositoryTests
 </beach_cruisers>
 """;
 
-            File.WriteAllText(tempFile, xml);
+            await File.WriteAllTextAsync(tempFile, xml);
 
-            var repository = new BeachCruiserRepository(tempFile);
+            var repository = new BeachCruiserRepository(tempFile, NullLogger<BeachCruiserRepository>.Instance);
 
             // Act
-            var result = repository.GetAll();
+            var result = await repository.GetAllAsync();
 
             // Assert
             var bike = Assert.Single(result);
@@ -138,7 +136,7 @@ public class BeachCruiserRepositoryTests
     }
 
     [Fact]
-    public void Save_ShouldCreateCacheFile()
+    public async Task Save_ShouldCreateCacheFile()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -159,10 +157,10 @@ public class BeachCruiserRepositoryTests
                 }
             };
 
-            var repository = new BeachCruiserRepository(tempFile);
+            var repository = new BeachCruiserRepository(tempFile, NullLogger<BeachCruiserRepository>.Instance);
 
             // Act
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
             // Assert
             Assert.True(File.Exists($"{tempFile}.bin"));
@@ -174,7 +172,7 @@ public class BeachCruiserRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ShouldReturnData_WhenCacheExists()
+    public async Task GetAll_ShouldReturnData_WhenCacheExists()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -195,12 +193,12 @@ public class BeachCruiserRepositoryTests
                 }
             };
 
-            var repository = new BeachCruiserRepository(tempFile);
+            var repository = new BeachCruiserRepository(tempFile, NullLogger<BeachCruiserRepository>.Instance);
 
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
             // Act
-            var result = repository.GetAll();
+            var result = await repository.GetAllAsync();
 
             // Assert
             var bike = Assert.Single(result);

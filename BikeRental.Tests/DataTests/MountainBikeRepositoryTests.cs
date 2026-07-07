@@ -1,6 +1,4 @@
 using System.Text.Json;
-using BikeRental.Data;
-using BikeRental.Data.Models;
 
 namespace BikeRental.Tests;
 
@@ -26,7 +24,7 @@ public sealed class MountainBikeRepositoryTests
         };
 
     [Fact]
-    public void Save_ShouldWriteMountainBikesToJsonFile()
+    public async Task Save_ShouldWriteMountainBikesToJsonFile()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -38,15 +36,15 @@ public sealed class MountainBikeRepositoryTests
                 SampleBike(101, "Trail Blazer", "Black", 50)
             };
 
-            var repository = new MountainBikeRepository(tempFile);
+            var repository = new MountainBikeRepository(tempFile, NullLogger<MountainBikeRepository>.Instance);
 
             // Act
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
             // Assert
             Assert.True(File.Exists(tempFile));
 
-            var json = File.ReadAllText(tempFile);
+            var json = await File.ReadAllTextAsync(tempFile);
 
             Assert.Multiple(
                 () => Assert.Contains("Trail Blazer", json),
@@ -61,7 +59,7 @@ public sealed class MountainBikeRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ShouldReturnMountainBikes_FromJsonFile()
+    public async Task GetAll_ShouldReturnMountainBikes_FromJsonFile()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -80,12 +78,12 @@ public sealed class MountainBikeRepositoryTests
                     WriteIndented = true
                 });
 
-            File.WriteAllText(tempFile, json);
+            await File.WriteAllTextAsync(tempFile, json);
 
-            var repository = new MountainBikeRepository(tempFile);
+            var repository = new MountainBikeRepository(tempFile, NullLogger<MountainBikeRepository>.Instance);
 
             // Act
-            var result = repository.GetAll();
+            var result = await repository.GetAllAsync();
 
             // Assert
             var bike = Assert.Single(result);
@@ -103,7 +101,7 @@ public sealed class MountainBikeRepositoryTests
     }
 
     [Fact]
-    public void Save_ShouldCreateCacheFile()
+    public async Task Save_ShouldCreateCacheFile()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -127,10 +125,10 @@ public sealed class MountainBikeRepositoryTests
                 }
             };
 
-            var repository = new MountainBikeRepository(tempFile);
+            var repository = new MountainBikeRepository(tempFile, NullLogger<MountainBikeRepository>.Instance);
 
             // Act
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
             // Assert
             Assert.True(File.Exists($"{tempFile}.bin"));
@@ -142,7 +140,7 @@ public sealed class MountainBikeRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ShouldReturnData_WhenCacheExists()
+    public async Task GetAll_ShouldReturnData_WhenCacheExists()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -166,12 +164,12 @@ public sealed class MountainBikeRepositoryTests
                 }
             };
 
-            var repository = new MountainBikeRepository(tempFile);
+            var repository = new MountainBikeRepository(tempFile, NullLogger<MountainBikeRepository>.Instance);
 
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
             // Act
-            var result = repository.GetAll();
+            var result = await repository.GetAllAsync();
 
             // Assert
             var bike = Assert.Single(result);
@@ -185,7 +183,7 @@ public sealed class MountainBikeRepositoryTests
     }
 
     [Fact]
-    public void Save_ShouldPreserveBikeAvailability()
+    public async Task Save_ShouldPreserveBikeAvailability()
     {
         // Arrange
         var tempFile = Path.GetTempFileName();
@@ -209,12 +207,12 @@ public sealed class MountainBikeRepositoryTests
                 }
             };
 
-            var repository = new MountainBikeRepository(tempFile);
+            var repository = new MountainBikeRepository(tempFile, NullLogger<MountainBikeRepository>.Instance);
 
             // Act
-            repository.Save(bikes);
+            await repository.SaveAsync(bikes);
 
-            var json = File.ReadAllText(tempFile);
+            var json = await File.ReadAllTextAsync(tempFile);
 
             // Assert
             Assert.Contains("false", json);

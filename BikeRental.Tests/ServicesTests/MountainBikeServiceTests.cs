@@ -1,8 +1,3 @@
-using BikeRental.Data;
-using BikeRental.Data.Models;
-using BikeRental.Services;
-using Moq;
-
 namespace BikeRental.Tests;
 
 public class MountainBikeServiceTests
@@ -23,7 +18,7 @@ public class MountainBikeServiceTests
         };
 
     [Fact]
-    public void RentBike_ShouldReturnTrue_WhenBikeIsAvailable()
+    public async Task RentBike_ShouldReturnTrue_WhenBikeIsAvailable()
     {
         // Arrange
         List<MountainBike> bikes =
@@ -34,25 +29,25 @@ public class MountainBikeServiceTests
         Mock<IMountainBikeRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         MountainBikeService service = new(repoMock.Object);
 
         // Act
-        bool result = service.RentBike(101);
+        bool result = await service.RentBikeAsync(101);
 
         // Assert
         Assert.True(result);
         Assert.False(bikes[0].IsAvailable);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<MountainBike>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<MountainBike>>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public void RentBike_ShouldReturnFalse_WhenBikeIsNotAvailable()
+    public async Task RentBike_ShouldReturnFalse_WhenBikeIsNotAvailable()
     {
         // Arrange
         List<MountainBike> bikes =
@@ -63,24 +58,24 @@ public class MountainBikeServiceTests
         Mock<IMountainBikeRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         MountainBikeService service = new(repoMock.Object);
 
         // Act
-        bool result = service.RentBike(101);
+        bool result = await service.RentBikeAsync(101);
 
         // Assert
         Assert.False(result);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<MountainBike>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<MountainBike>>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Fact]
-    public void RentBike_ShouldReturnFalse_WhenBikeDoesNotExist()
+    public async Task RentBike_ShouldReturnFalse_WhenBikeDoesNotExist()
     {
         // Arrange
         List<MountainBike> bikes = [];
@@ -88,24 +83,24 @@ public class MountainBikeServiceTests
         Mock<IMountainBikeRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         MountainBikeService service = new(repoMock.Object);
 
         // Act
-        bool result = service.RentBike(999);
+        bool result = await service.RentBikeAsync(999);
 
         // Assert
         Assert.False(result);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<MountainBike>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<MountainBike>>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Fact]
-    public void ResetToDefaults_ShouldRestoreOriginalAvailability()
+    public async Task ResetToDefaults_ShouldRestoreOriginalAvailability()
     {
         // Arrange
         List<MountainBike> bikes =
@@ -117,20 +112,20 @@ public class MountainBikeServiceTests
         Mock<IMountainBikeRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         MountainBikeService service = new(repoMock.Object);
 
         // Act
-        service.ResetToDefaults();
+        await service.ResetToDefaultsAsync();
 
         // Assert
         Assert.True(bikes[0].IsAvailable);
         Assert.False(bikes[1].IsAvailable);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<MountainBike>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<MountainBike>>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 }

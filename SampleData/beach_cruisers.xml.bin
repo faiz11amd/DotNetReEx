@@ -14,7 +14,7 @@
     "Color": "Teal",
     "FrameSize": "Large",
     "PricePerDay": 16.99,
-    "Available": true,
+    "Available": false,
     "Description": "Wide handlebars and a cushy seat for the most relaxed ride on the coast."
   },
   {

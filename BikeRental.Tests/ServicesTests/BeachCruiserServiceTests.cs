@@ -1,9 +1,3 @@
-using BikeRental.Data;
-using BikeRental.Data.Models;
-using BikeRental.Services;
-using Moq;
-using Xunit;
-
 namespace BikeRental.Tests;
 
 public class BeachCruiserServiceTests
@@ -28,7 +22,7 @@ public class BeachCruiserServiceTests
         };
 
     [Fact]
-    public void RentBike_ShouldReturnTrue_WhenBikeIsAvailable()
+    public async Task RentBike_ShouldReturnTrue_WhenBikeIsAvailable()
     {
         // Arrange
         List<BeachCruiser> bikes =
@@ -39,25 +33,25 @@ public class BeachCruiserServiceTests
         Mock<IBeachCruiserRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         BeachCruiserService service = new(repoMock.Object);
 
         // Act
-        bool result = service.RentBike(1);
+        bool result = await service.RentBikeAsync(1);
 
         // Assert
         Assert.True(result);
         Assert.False(bikes[0].Available);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<BeachCruiser>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<BeachCruiser>>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public void RentBike_ShouldReturnFalse_WhenBikeIsNotAvailable()
+    public async Task RentBike_ShouldReturnFalse_WhenBikeIsNotAvailable()
     {
         // Arrange
         List<BeachCruiser> bikes =
@@ -68,24 +62,24 @@ public class BeachCruiserServiceTests
         Mock<IBeachCruiserRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         BeachCruiserService service = new(repoMock.Object);
 
         // Act
-        bool result = service.RentBike(1);
+        bool result = await service.RentBikeAsync(1);
 
         // Assert
         Assert.False(result);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<BeachCruiser>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<BeachCruiser>>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Fact]
-    public void RentBike_ShouldReturnFalse_WhenBikeDoesNotExist()
+    public async Task RentBike_ShouldReturnFalse_WhenBikeDoesNotExist()
     {
         // Arrange
         List<BeachCruiser> bikes = [];
@@ -93,24 +87,24 @@ public class BeachCruiserServiceTests
         Mock<IBeachCruiserRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         BeachCruiserService service = new(repoMock.Object);
 
         // Act
-        bool result = service.RentBike(100);
+        bool result = await service.RentBikeAsync(100);
 
         // Assert
         Assert.False(result);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<BeachCruiser>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<BeachCruiser>>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Fact]
-    public void ResetToDefaults_ShouldRestoreOriginalAvailability()
+    public async Task ResetToDefaults_ShouldRestoreOriginalAvailability()
     {
         // Arrange
         List<BeachCruiser> bikes =
@@ -122,20 +116,20 @@ public class BeachCruiserServiceTests
         Mock<IBeachCruiserRepository> repoMock = new();
 
         repoMock
-            .Setup(r => r.GetAll())
-            .Returns(bikes);
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(bikes);
 
         BeachCruiserService service = new(repoMock.Object);
 
         // Act
-        service.ResetToDefaults();
+        await service.ResetToDefaultsAsync();
 
         // Assert
         Assert.True(bikes[0].Available);
         Assert.False(bikes[1].Available);
 
         repoMock.Verify(
-            r => r.Save(It.IsAny<IEnumerable<BeachCruiser>>()),
+            r => r.SaveAsync(It.IsAny<IEnumerable<BeachCruiser>>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 }

@@ -1,9 +1,6 @@
-using BikeRental.Data;
-
 namespace BikeRental.Services;
 
-public sealed class MountainBikeService(IMountainBikeRepository repo)
-    : IMountainBikeService
+public sealed class MountainBikeService(IMountainBikeRepository repo) : IMountainBikeService
 {
     private static readonly Dictionary<int, bool> Defaults = new()
     {
@@ -15,12 +12,9 @@ public sealed class MountainBikeService(IMountainBikeRepository repo)
         [106] = false
     };
 
-    // Primary constructor injection (.NET 8 / C# 12)
-    private readonly IMountainBikeRepository _repo = repo;
-
-    public bool RentBike(int bikeId)
+    public async Task<bool> RentBikeAsync(int bikeId, CancellationToken cancellationToken = default)
     {
-        var bikes = _repo.GetAll();
+        var bikes = await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
 
         var bike = bikes.FirstOrDefault(b => b.BikeID == bikeId);
 
@@ -31,14 +25,14 @@ public sealed class MountainBikeService(IMountainBikeRepository repo)
 
         bike.IsAvailable = false;
 
-        _repo.Save(bikes);
+        await repo.SaveAsync(bikes, cancellationToken).ConfigureAwait(false);
 
         return true;
     }
 
-    public void ResetToDefaults()
+    public async Task ResetToDefaultsAsync(CancellationToken cancellationToken = default)
     {
-        var bikes = _repo.GetAll();
+        var bikes = await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
 
         foreach (var bike in bikes)
         {
@@ -48,6 +42,6 @@ public sealed class MountainBikeService(IMountainBikeRepository repo)
             }
         }
 
-        _repo.Save(bikes);
+        await repo.SaveAsync(bikes, cancellationToken).ConfigureAwait(false);
     }
 }

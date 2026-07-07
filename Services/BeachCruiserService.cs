@@ -1,12 +1,8 @@
-using BikeRental.Data;
-
 namespace BikeRental.Services;
 
 // Beach cruiser business logic service
-public class BeachCruiserService(IBeachCruiserRepository repo) : IBeachCruiserService
+public sealed class BeachCruiserService(IBeachCruiserRepository repo) : IBeachCruiserService
 {
-    private readonly IBeachCruiserRepository _repo = repo;
-
     // Default bike availability states
     private static readonly Dictionary<int, bool> Defaults = new()
     {
@@ -19,9 +15,9 @@ public class BeachCruiserService(IBeachCruiserRepository repo) : IBeachCruiserSe
     };
 
     // Rent a bike
-    public bool RentBike(int bikeId)
+    public async Task<bool> RentBikeAsync(int bikeId, CancellationToken cancellationToken = default)
     {
-        var bikes = _repo.GetAll();
+        var bikes = await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
 
         var bike = bikes.FirstOrDefault(b => b.BikeId == bikeId);
 
@@ -32,15 +28,15 @@ public class BeachCruiserService(IBeachCruiserRepository repo) : IBeachCruiserSe
 
         bike.Available = false;
 
-        _repo.Save(bikes);
+        await repo.SaveAsync(bikes, cancellationToken).ConfigureAwait(false);
 
         return true;
     }
 
     // Reset bikes to default availability
-    public void ResetToDefaults()
+    public async Task ResetToDefaultsAsync(CancellationToken cancellationToken = default)
     {
-        var bikes = _repo.GetAll();
+        var bikes = await repo.GetAllAsync(cancellationToken).ConfigureAwait(false);
 
         foreach (var bike in bikes)
         {
@@ -50,6 +46,6 @@ public class BeachCruiserService(IBeachCruiserRepository repo) : IBeachCruiserSe
             }
         }
 
-        _repo.Save(bikes);
+        await repo.SaveAsync(bikes, cancellationToken).ConfigureAwait(false);
     }
 }
